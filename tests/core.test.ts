@@ -1,0 +1,12 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { stockAfter,balance,can,csvCell,passwordHash,passwordMatches,hash,token } from '../src/lib/core';
+import { parseCsv,rowSchema } from '../src/lib/import';
+test('stock cannot become negative',()=>{assert.equal(stockAfter(100,-100),0);assert.throws(()=>stockAfter(99,-100));assert.throws(()=>stockAfter(10,0));assert.throws(()=>stockAfter(10,1.5));});
+test('payments cannot exceed balance and must be integral paisa',()=>{assert.equal(balance(10000,6000,4000),10000);assert.throws(()=>balance(10000,6000,4001));assert.throws(()=>balance(100,0,-1));assert.throws(()=>balance(100,0,1.2));});
+test('server permission matrix denies client writes and supervisor payments',()=>{assert.equal(can('CLIENT','read'),false);assert.equal(can('CLIENT','payment'),false);assert.equal(can('SUPERVISOR','payment'),false);assert.equal(can('SUPERVISOR','share'),false);assert.equal(can('SUPERVISOR','stock'),true);assert.equal(can('OWNER','stock'),false);assert.equal(can('OWNER','payment'),true);assert.equal(can('ADMIN','site'),true);});
+test('passwords are salted, verified and not plaintext',()=>{const h=passwordHash('fictional-password');assert.ok(passwordMatches('fictional-password',h));assert.ok(!passwordMatches('wrong',h));assert.notEqual(passwordHash('fictional-password'),h);});
+test('share tokens have strong entropy and only hashes are stored',()=>{const t=token();assert.equal(t.length,43);assert.equal(hash(t).length,64);assert.notEqual(t,token());});
+test('CSV parsing handles commas, escaped quotes and newlines',()=>{assert.deepEqual(parseCsv('a,b\r\n"one,two","say ""hello"""\r\n'),[['a','b'],['one,two','say "hello"']]);assert.throws(()=>parseCsv('"unclosed'));});
+test('CSV export prevents spreadsheet formula injection',()=>{assert.equal(csvCell('=SUM(A1)'), '"\'=SUM(A1)"');assert.equal(csvCell('a"b'),'"a""b"');});
+test('import rejects negative amounts, invalid categories and impossible dates',()=>{const r={reference:'ONE',supplier:'Example',category:'Materials',amountPKR:145000,date:'2026-11-30'};assert.ok(rowSchema.safeParse(r).success);assert.ok(!rowSchema.safeParse({...r,amountPKR:-1}).success);assert.ok(!rowSchema.safeParse({...r,category:'wrong'}).success);assert.ok(!rowSchema.safeParse({...r,date:'2026-02-30'}).success);});

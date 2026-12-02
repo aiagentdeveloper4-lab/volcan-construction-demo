@@ -1,0 +1,1 @@
+export default function NotFound(){return <main className="client-shell"><h1>This demo link is unavailable.</h1><p>It may have expired or been revoked. Please ask the company for a new link.</p></main>}

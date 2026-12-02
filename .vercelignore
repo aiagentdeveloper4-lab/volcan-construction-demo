@@ -1,0 +1,6 @@
+.runtime
+.env*
+!.env.example
+tests
+node_modules
+.next

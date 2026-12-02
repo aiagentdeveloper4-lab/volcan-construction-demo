@@ -1,0 +1,108 @@
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "postgresql"
+  url = env("DATABASE_URL")
+}
+model User {
+  id String @id @default(cuid())
+  email String @unique
+  name String
+  role String
+  password String
+  siteId String?
+  sessions Session[]
+}
+model Session {
+  hash String @id
+  userId String
+  user User @relation(fields:[userId], references:[id], onDelete:Cascade)
+  expiresAt DateTime
+}
+model LoginWindow {
+  id String @id
+  attempts Int @default(1)
+  expiresAt DateTime
+}
+model Site {
+  id String @id @default(cuid())
+  name String
+  location String
+  budget Float
+  progress Int @default(0)
+  status String @default("Active")
+  materials Material[]
+  bills Bill[]
+  workers Worker[]
+  shares Share[]
+}
+model Material {
+  id String @id @default(cuid())
+  siteId String
+  site Site @relation(fields:[siteId],references:[id])
+  name String
+  unit String
+  stock Int @default(0)
+  minimum Int @default(20)
+  movements Movement[]
+  @@unique([siteId,name])
+}
+model Movement {
+  id String @id @default(cuid())
+  materialId String
+  material Material @relation(fields:[materialId],references:[id])
+  quantity Int
+  date DateTime @default(now())
+  reference String @unique
+  billId String?
+  bill Bill? @relation(fields:[billId],references:[id])
+}
+model Bill {
+  id String @id @default(cuid())
+  siteId String
+  site Site @relation(fields:[siteId],references:[id])
+  reference String @unique
+  supplier String
+  category String
+  amount Int
+  paid Int @default(0)
+  date DateTime @default(now())
+  payments Payment[]
+  movements Movement[]
+}
+model Payment {
+  id String @id @default(cuid())
+  billId String
+  bill Bill @relation(fields:[billId],references:[id])
+  amount Int
+  reference String @unique
+  date DateTime @default(now())
+}
+model Worker {
+  id String @id @default(cuid())
+  siteId String
+  site Site @relation(fields:[siteId],references:[id])
+  name String
+  trade String
+  dailyRate Int
+  attendance Attendance[]
+}
+model Attendance {
+  id String @id @default(cuid())
+  workerId String
+  worker Worker @relation(fields:[workerId],references:[id])
+  day String
+  units Int
+  rate Int
+  @@unique([workerId,day])
+}
+model Share {
+  id String @id @default(cuid())
+  hash String @unique
+  siteId String
+  site Site @relation(fields:[siteId],references:[id])
+  expiresAt DateTime
+  revoked Boolean @default(false)
+  createdAt DateTime @default(now())
+}
